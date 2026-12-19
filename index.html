@@ -1,0 +1,106 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Tile Maker</title>
+<style>
+  :root {
+    --bg: #323232; --panel: #2a2a2a; --line: #444; --text: #ddd; --dim: #999;
+    --accent: #4a90e2; --ok: #6fbf73; --err: #e57373;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; padding: 10px; background: var(--bg); color: var(--text);
+    font: 11px -apple-system, "Helvetica Neue", sans-serif;
+  }
+  h2 { font-size: 10px; text-transform: uppercase; letter-spacing: .06em; color: var(--dim); margin: 14px 0 6px; font-weight: 600; }
+  h2:first-child { margin-top: 0; }
+  .row { display: flex; align-items: center; gap: 6px; margin-bottom: 6px; }
+  .row label { flex: 0 0 110px; color: var(--dim); }
+  input[type=number], input[type=text], select {
+    flex: 1; min-width: 0; background: var(--panel); color: var(--text);
+    border: 1px solid var(--line); border-radius: 3px; padding: 4px 6px; font: inherit;
+  }
+  .check { display: flex; align-items: center; gap: 6px; margin-bottom: 4px; }
+  .check span { color: var(--dim); }
+  .hint { color: var(--dim); font-size: 10px; line-height: 1.4; margin: -2px 0 8px; }
+  .lbl-opts.off { opacity: .45; pointer-events: none; }
+  #source { padding: 6px 8px; background: var(--panel); border: 1px solid var(--line); border-radius: 3px; line-height: 1.4; }
+  #source.warn { border-color: var(--err); color: var(--err); }
+  #preview { width: 100%; height: 170px; background: var(--panel); border: 1px solid var(--line); border-radius: 3px; display: block; }
+  #summary { color: var(--dim); margin-top: 4px; line-height: 1.4; min-height: 14px; }
+  .buttons { display: grid; grid-template-columns: 2fr 1fr; gap: 6px; margin-top: 10px; }
+  button {
+    background: var(--panel); color: var(--text); border: 1px solid var(--line);
+    border-radius: 3px; padding: 6px; font: inherit; cursor: pointer;
+  }
+  button:hover { border-color: #666; }
+  button.primary { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; }
+  button:disabled { opacity: .5; cursor: default; }
+  #status { margin-top: 10px; min-height: 28px; line-height: 1.4; white-space: pre-wrap; }
+  #status.ok { color: var(--ok); }
+  #status.err { color: var(--err); }
+</style>
+</head>
+<body>
+  <h2>Source artboard</h2>
+  <div id="source">No document open</div>
+
+  <div class="row" style="margin-top:8px"><label for="scale">Drawn at</label>
+    <select id="scale"><option value="1">1:1 (full size)</option><option value="5">1:5</option><option value="10">1:10</option><option value="20">1:20</option></select></div>
+  <div class="hint">All sizes below are real-world sizes; the panel converts them to the file's scale.</div>
+
+  <h2>Panels</h2>
+  <div class="row"><label for="overlapCm">Overlap (cm)</label><input id="overlapCm" type="number" min="0" step="0.5" value="2"></div>
+  <div class="row"><label for="maxWCm">Max width (cm)</label><input id="maxWCm" type="number" min="1" step="1" value="118"></div>
+  <div class="row"><label for="maxHCm">Max height (cm)</label><input id="maxHCm" type="number" min="0" step="1" value="118" placeholder="no limit"></div>
+  <div class="row"><label for="bleedMm">Bleed (mm)</label><input id="bleedMm" type="number" min="0" step="1" value="5"></div>
+  <div class="check"><input id="maxIncludesBleed" type="checkbox" checked><span>Max size includes the bleed (printed size)</span></div>
+  <div class="check"><input id="bleedInArtboard" type="checkbox"><span>Add bleed to the artboard size (only for PNG / TIFF exports)</span></div>
+  <div class="row"><label for="mode">Panel sizes</label>
+    <select id="mode"><option value="equal">All equal</option><option value="full">Full size, last one smaller</option></select></div>
+  <div class="check"><input id="plan" type="checkbox" checked><span>A3 tiling plan with a picture of the artwork</span></div>
+  <div class="check"><input id="replace" type="checkbox" checked><span>Replace existing tiles</span></div>
+
+  <h2>Panel labels</h2>
+  <div class="check"><input id="labels" type="checkbox"><span>Add a label to every panel</span></div>
+  <div id="lblOpts" class="lbl-opts">
+    <div class="row"><label for="labelText">Label</label><input id="labelText" type="text" value="Panel {n}/{total} ({code})"></div>
+    <div class="row"><label for="customText">Custom text</label><input id="customText" type="text" placeholder="e.g. Job name, wall 2, this side up"></div>
+    <div class="hint">Fill-ins: {n} number, {total}, {code} A1, {row} A, {col} 1, {size}, {file}, {date}</div>
+    <div class="row"><label for="labelPos">Position</label>
+      <select id="labelPos">
+        <option value="bl">Bottom left</option><option value="br">Bottom right</option>
+        <option value="tl">Top left</option><option value="tr">Top right</option><option value="c">Centre</option>
+      </select></div>
+    <div class="row"><label for="labelSize">Size (pt)</label><input id="labelSize" type="number" min="4" max="400" value="24"></div>
+    <div class="row"><label for="labelColor">Colour</label>
+      <select id="labelColor"><option value="0,0,0">Black</option><option value="255,255,255">White</option><option value="236,0,140">Magenta</option></select></div>
+    <div class="check"><input id="labelBox" type="checkbox" checked><span>White box behind the text</span></div>
+    <div class="hint">Labels sit inside each panel, clear of the overlaps (so they don't print on the neighbour), on their own "Panel labels" layer.</div>
+  </div>
+
+  <h2>Preview</h2>
+  <canvas id="preview"></canvas>
+  <div id="summary"></div>
+
+  <div class="buttons">
+    <button id="btnMake" class="primary">Make tiles</button>
+    <button id="btnRemove">Remove tiles</button>
+  </div>
+
+  <h2>Export</h2>
+  <div class="check"><input id="cropMarks" type="checkbox" checked><span>Crop marks</span></div>
+  <div class="buttons">
+    <button id="btnPdf" class="primary">Export panels as PDF</button>
+    <button id="btnSetup" title="File > Document Setup: set Bleed to see the red bleed line">Doc Setup&hellip;</button>
+  </div>
+  <div class="hint" style="margin-top:6px">One PDF per panel with real bleed. Your .ai is saved first; the document
+    stays your .ai afterwards. To see the bleed line on screen, set Bleed in Document Setup.</div>
+
+  <div id="status"></div>
+
+  <script src="js/tiles.js"></script>
+  <script src="js/panel.js"></script>
+</body>
+</html>
